@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Catte - Chơi là ghiền!</title>
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Catte">
+    <meta name="mobile-web-app-capable" content="yes">
+
+    <style>
+        /* Tối ưu cảm ứng */
+        * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+        
+        /* Nền bàn Casino & Font SF Pro Apple System */
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0; padding: 0; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            
+            /* FIX LỖI BỊ CHE TRÊN SAFARI IOS */
+            height: 100vh; /* Fallback cho các máy cũ */
+            height: 100dvh; /* Chiều cao động tự né thanh công cụ */
+            
+            width: 100vw;
+            overflow: hidden; touch-action: manipulation; user-select: none; 
+            background: radial-gradient(circle, #0f5132 0%, #062c19 100%);
+            color: white;
+        }
+        
+        h1 { margin: 10px 0; color: #f1c40f; font-size: clamp(20px, 5vw, 26px); text-shadow: 2px 2px 4px rgba(0,0,0,0.5); text-transform: uppercase; letter-spacing: 2px; font-weight: 800; text-align: center; }
+        
+        /* --- MÀN HÌNH MENU --- */
+        #menu-screen {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: rgba(255, 255, 255, 0.08); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            border-top: 1px solid rgba(255, 255, 255, 0.4); border-left: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 20px; padding: 30px 20px; width: 90%; max-width: 400px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4); z-index: 100; text-align: center;
+        }
+        
+        #menu-screen h2 { 
+            font-size: 16px; margin: 20px 0 15px 0; font-weight: 700; color: #f1c40f; 
+            text-transform: uppercase; letter-spacing: 1px; text-shadow: 1px 1px 3px rgba(0,0,0,0.6); 
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2); padding-bottom: 8px; width: 100%;
+        }
+
+        .btn-group { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; justify-content: center;}
+        .num-btn {
+            width: 45px; height: 45px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.4);
+            background: transparent; color: white; font-size: 18px; font-weight: 700; cursor: pointer;
+            font-family: inherit; transition: 0.3s;
+        }
+        .num-btn.active {
+            background: #f1c40f; color: #2c3e50; border-color: #f1c40f; 
+            box-shadow: 0 0 15px rgba(241, 196, 15, 0.6); transform: scale(1.15);
+        }
+        
+        .diff-btn {
+            width: 100%; max-width: 250px; padding: 15px; margin: 8px 0; font-size: 16px; cursor: pointer; color: white; border: none; 
+            border-radius: 12px; font-family: inherit; font-weight: 800; text-transform: uppercase; transition: 0.2s;
+            letter-spacing: 1px;
+        }
+        
+        #btn-easy { background: linear-gradient(180deg, #2ecc71, #27ae60); box-shadow: 0 5px 0 #1e8449, 0 10px 15px rgba(0,0,0,0.3); }
+        #btn-medium { background: linear-gradient(180deg, #f1c40f, #f39c12); box-shadow: 0 5px 0 #d68910, 0 10px 15px rgba(0,0,0,0.3); color: #2c3e50;}
+        #btn-hard { background: linear-gradient(180deg, #e74c3c, #c0392b); box-shadow: 0 5px 0 #922b21, 0 10px 15px rgba(0,0,0,0.3); }
+        
+        @keyframes bounceClick { 0% { transform: scale(1); } 40% { transform: scale(0.85); } 70% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        .bouncing { animation: bounceClick 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; pointer-events: none; }
+
+        /* --- VÙNG CHỨA GAME --- */
+        #game-container { 
+            display: none; width: 100%; flex: 1; flex-direction: column; align-items: center; 
+            position: relative; padding: 10px; box-sizing: border-box;
+            padding-bottom: env(safe-area-inset-bottom); /* Fix tai thỏ/thanh ngang iPhone */
+        }
+
+        #game-board { 
+            position: relative; width: 100%; max-width: 1000px; flex: 1; min-height: 400px;
+            background: radial-gradient(circle, #198754 0%, #146c43 100%); border-radius: 30px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6), inset 0 0 15px rgba(0,0,0,0.5); 
+            border: 6px solid #8b4513; overflow: hidden; perspective: 1000px;
+        }
+
+        #btn-home {
+            position: absolute; top: 10px; left: 10px; z-index: 100;
+            background: rgba(0,0,0,0.6); color: #f1c40f; border: 1px solid #f1c40f;
+            border-radius: 8px; padding: 6px 12px; font-size: 12px; cursor: pointer;
+            font-family: inherit; font-weight: 700; transition: 0.2s; text-transform: uppercase;
+        }
+        #btn-home:active { transform: scale(0.9); }
+        
+        .player-area { position: absolute; display: flex; flex-direction: column; align-items: center; z-index: 10; transition: 0.5s; }
+        
+        .player-info { 
+            background: linear-gradient(180deg, rgba(52, 73, 94, 0.9), rgba(44, 62, 80, 0.9)); 
+            padding: 4px 10px; border-radius: 20px; font-weight: 700; margin-bottom: 4px; font-size: clamp(9px, 2.5vw, 12px); 
+            white-space: nowrap; border: 1.5px solid #f1c40f; box-shadow: 0 4px 6px rgba(0,0,0,0.4);
+            text-transform: uppercase; letter-spacing: 0.5px; z-index: 20; display: flex; align-items: center; gap: 5px;
+        }
+
+        .emo { font-size: clamp(14px, 4vw, 18px); line-height: 1; }
+        @keyframes pulseEmo { 0% { transform: scale(1); } 50% { transform: scale(1.4) translateY(-2px); } 100% { transform: scale(1); } }
+        .thinking-anim { display: inline-block; animation: pulseEmo 0.8s ease-in-out infinite; }
+        
+        .stack-row { display: flex; flex-direction: row; }
+        .stack-row .card { margin-left: -20px; }
+        .stack-row .card:first-child { margin-left: 0; }
+        
+        .stack-col { display: flex; flex-direction: column; }
+        .stack-col .card { margin-top: -45px; }
+        .stack-col .card:first-child { margin-top: 0; }
+        
+        /* FIX: Đẩy cụm bài và nút của Bạn cao lên để né thanh gạt/URL của iOS */
+        #human-area { 
+            bottom: 25px; 
+            left: 50%; transform: translateX(-50%); width: 100%; z-index: 30; 
+        }
+        #human-cards { display: flex; justify-content: center; gap: 2px; }
+        
+        #center-table { 
+            position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%); 
+            width: 60%; padding: 10px; background: rgba(0,0,0,0.15); 
+            border-radius: 20px; border: 1px dashed rgba(255,255,255,0.3);
+            display: flex; flex-direction: column; align-items: center; z-index: 5; min-height: 120px;
+        }
+        #table-cards { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; margin-top: 5px; width: 100%; position: relative;}
+
+        #round-info { position: relative; z-index: 60; }
+
+        /* --- THIẾT KẾ LÁ BÀI --- */
+        .card { 
+            width: 14vw; max-width: 55px; height: 20vw; max-height: 80px; 
+            background: linear-gradient(135deg, #ffffff 0%, #f0f0f0 100%); 
+            border-radius: 6px; border: 1px solid #bdc3c7; 
+            position: relative; cursor: pointer; transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            box-shadow: -2px 2px 5px rgba(0,0,0,0.4), inset 0 0 2px rgba(255,255,255,0.8); 
+            display: flex; justify-content: center; align-items: center; font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif; color: black;
+        }
+        
+        #human-cards .card:hover { transform: translateY(-15px) rotateX(10deg); box-shadow: -5px 15px 20px rgba(0,0,0,0.5); }
+        .card.selected { transform: translateY(-20px); border: 2px solid #3498db; box-shadow: 0 0 15px rgba(52, 152, 219, 0.8); z-index: 50;}
+        
+        .card .corner-top { position: absolute; top: 2px; left: 3px; font-size: clamp(10px, 3.5vw, 13px); font-weight: 700; line-height: 1; text-align: center; }
+        .card .corner-bottom { position: absolute; bottom: 2px; right: 3px; font-size: clamp(10px, 3.5vw, 13px); font-weight: 700; line-height: 1; text-align: center; transform: rotate(180deg); }
+        .card .center-suit { font-size: clamp(20px, 7vw, 30px); }
+        
+        .card.red { color: #d63031; } .card.black { color: #2d3436; }
+        
+        .card.hidden { 
+            background: #2980b9; 
+            background-image: repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(255,255,255,0.15) 5px, rgba(255,255,255,0.15) 10px), 
+                              repeating-linear-gradient(-45deg, transparent, transparent 5px, rgba(255,255,255,0.15) 5px, rgba(255,255,255,0.15) 10px); 
+            border: 2px solid #ecf0f1; cursor: default; box-shadow: -2px 2px 4px rgba(0,0,0,0.4);
+        }
+        .card.thiep { opacity: 0.6; transform: scale(0.85); pointer-events: none; filter: grayscale(50%); }
+        .card-label { position: absolute; bottom: -18px; font-size: 9px; color: white; background: rgba(0,0,0,0.7); padding: 2px 5px; border-radius: 4px; white-space: nowrap; font-family: inherit;}
+
+        /* --- NÚT ĐIỀU KHIỂN BÊN DƯỚI --- */
+        .controls { margin-top: 10px; display: flex; gap: 10px; justify-content: center; }
+        button.action-btn { 
+            font-family: inherit; padding: 10px 25px; font-size: 14px; cursor: pointer; color: white; border: none; 
+            border-radius: 8px; font-weight: 700; text-transform: uppercase; transition: 0.2s; letter-spacing: 0.5px;
+        }
+        #btn-play { background: linear-gradient(180deg, #e74c3c, #c0392b); box-shadow: 0 5px 0 #922b21, 0 10px 10px rgba(0,0,0,0.3); }
+        #btn-play:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 0 0 #922b21; }
+        #btn-fold { background: linear-gradient(180deg, #95a5a6, #7f8c8d); box-shadow: 0 5px 0 #5f6a6a, 0 10px 10px rgba(0,0,0,0.3); }
+        #btn-fold:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 0 0 #5f6a6a; }
+        button.action-btn:disabled { filter: grayscale(100%); cursor: not-allowed; opacity: 0.6; transform: translateY(5px); box-shadow: none !important; }
+        
+        .restart-group { display: none; gap: 10px; }
+        .btn-restart { background: linear-gradient(180deg, #f1c40f, #f39c12); box-shadow: 0 5px 0 #d68910; color: #2c3e50; }
+
+        /* --- BẢNG LOG (KẾT QUẢ) --- */
+        #log { 
+            display: none; position: absolute; z-index: 100; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 90%; max-width: 400px; max-height: 80vh; overflow-y: auto; 
+            background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border: 2px solid #f1c40f; border-radius: 16px; padding: 20px; 
+            text-align: center; font-size: 15px; line-height: 1.6; box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5); color: #f8f9fa;
+        }
+        #log::-webkit-scrollbar { width: 0px; }
+        
+        .highlight { color: #f1c40f; font-weight: 700; text-transform: uppercase; text-shadow: 0 2px 4px rgba(0,0,0,0.5);}
+        .success { color: #2ecc71; font-weight: 700; }
+        .danger { color: #ff7675; font-weight: 700; }
+
+        /* --- HOẠT ẢNH XÀO/CHIA --- */
+        #anim-deck {
+            width: 14vw; max-width: 55px; height: 20vw; max-height: 80px; background: #2980b9;
+            background-image: repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(255,255,255,0.15) 5px, rgba(255,255,255,0.15) 10px), 
+                              repeating-linear-gradient(-45deg, transparent, transparent 5px, rgba(255,255,255,0.15) 5px, rgba(255,255,255,0.15) 10px); 
+            border: 2px solid #ecf0f1; border-radius: 6px;
+            box-shadow: -1px 1px 0 #fff, -2px 2px 0 #bdc3c7, -3px 3px 0 #fff, -4px 4px 0 #bdc3c7, -5px 5px 10px rgba(0,0,0,0.6);
+            position: absolute; 
+            top: 75%; 
+            left: 50%; transform: translate(-50%, -50%); z-index: 50; display: none;
+        }
+
+        @keyframes shuffleAnim { 0%, 100% { transform: translate(-50%, -50%); } 25% { transform: translate(calc(-50% - 25px), calc(-50% - 5px)) rotate(-8deg); } 75% { transform: translate(calc(-50% + 25px), calc(-50% + 5px)) rotate(8deg); } }
+        .shuffling { display: block; animation: shuffleAnim 0.25s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+        @keyframes cutAnim { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, calc(-50% - 40px)); } }
+        .cutting { display: block; animation: cutAnim 0.6s ease-in-out forwards; }
+        @keyframes flyFromCenter { 0% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0) rotate(720deg); } 1% {opacity: 1;} 100% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); } }
+        .anim-deal { opacity: 0; }
+
+        /* Responsive Màn Hình Ngang */
+        @media (orientation: landscape) and (max-height: 600px) {
+            h1 { display: none; } 
+            #game-container { padding: 5px; }
+            #game-board { border-radius: 20px; border-width: 4px; }
+            .card, #anim-deck { width: 8vw; height: 11vw; max-width: 40px; max-height: 55px; }
+            .stack-col .card { margin-top: -35px; }
+            .stack-row .card { margin-left: -15px; }
+            #menu-screen { padding: 15px; width: auto; flex-direction: row; flex-wrap: wrap; gap: 15px;}
+            #menu-screen h2 { margin: 5px 0; border:none; width: 100%;}
+            .diff-btn { width: 180px; padding: 10px; margin: 5px; }
+            .controls { margin-top: 5px; }
+            button.action-btn { padding: 8px 15px; font-size: 12px; }
+            #anim-deck { top: 85%; }
+            #human-area { bottom: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="menu-screen">
+        <h1 style="display: block;">Catte - Chơi là ghiền!</h1>
+        
+        <h2>Số Người Chơi</h2>
+        <div class="btn-group">
+            <button class="num-btn" onclick="setPlayers(2, this)">2</button>
+            <button class="num-btn" onclick="setPlayers(3, this)">3</button>
+            <button class="num-btn active" onclick="setPlayers(4, this)">4</button>
+            <button class="num-btn" onclick="setPlayers(5, this)">5</button>
+            <button class="num-btn" onclick="setPlayers(6, this)">6</button>
+        </div>
+
+        <h2>Mức Độ Khó</h2>
+        <button class="diff-btn" id="btn-easy" onclick="selectDifficulty('easy', this)">DỄ</button>
+        <button class="diff-btn" id="btn-medium" onclick="selectDifficulty('medium', this)">TRUNG BÌNH</button>
+        <button class="diff-btn" id="btn-hard" onclick="selectDifficulty('hard', this)">KHÓ</button>
+    </div>
+
+    <div id="game-container">
+        <h1 id="game-title">Catte - Chơi là ghiền!</h1>
+        <div id="game-board">
+            <button id="btn-home" onclick="returnToMenu()">🔙 THOÁT</button>
+            <div id="bots-container"></div>
+            
+            <div id="center-table">
+                <div style="color: #f1c40f; font-weight: 700; font-size: clamp(12px, 3vw, 16px); text-align: center; margin-bottom: 5px; text-shadow: 1px 1px 2px black;" id="round-info">SẴN SÀNG</div>
+                <div id="table-cards"></div>
+                <div id="anim-deck"></div> 
+            </div>
+            
+            <div id="human-area" class="player-area">
+                <div class="player-info" id="info-0">BẠN <span class="emo" id="emo-0">😐</span></div>
+                <div id="human-cards"></div>
+                <div class="controls">
+                    <button class="action-btn" id="btn-play" disabled onclick="playSelectedCard()">ĐÁNH</button>
+                    <button class="action-btn" id="btn-fold" disabled onclick="foldSelectedCard()">ÚP</button>
+                </div>
+            </div>
+            
+            <div id="log">
+                <div id="log-content"></div>
+                <div class="controls" style="margin-top: 20px;">
+                    <div class="restart-group" id="restart-group">
+                        <button class="action-btn btn-restart" onclick="startNextGame()">CHƠI VÁN TIẾP</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const SUITS = ['♥', '♦', '♣', '♠'];
+        const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+        const BOT_NAMES = ["Tèo", "Tý", "Bin", "Bo", "Na", "Mít", "Chín", "Tám", "Bảy", "Sáu", "Cún", "Mèo", "Gấu", "Thỏ", "Heo", "Sóc"];
+        
+        let deck = [], players = [];
+        let currentRound = 1, currentTurn = 0, roundStarter = 0; 
+        let winningCard = null, winningPlayer = null, selectedCardIndex = -1, cardsPlayedInRound = 0; 
+        let gameEnded = false, gameActive = false, gameDifficulty = 'medium', totalPlayersCount = 4; 
+        
+        let gameCount = 1;
+        let nextGameStarter = 0; 
+        let currentGameSession = 0; 
+        let chungCard = null; // Lá bài Chưng ở vòng 5
+
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+        const logContent = document.getElementById('log-content');
+        const logEl = document.getElementById('log');
+        
+        function logMsg(msg) { logContent.innerHTML += `<div>${msg}</div>`; }
+        function showLog() { logEl.style.display = 'block'; }
+        function hideLog() { logEl.style.display = 'none'; logContent.innerHTML = ''; }
+
+        // --- HỆ THỐNG ÂM THANH AN TOÀN ---
+        let audioCtx;
+        function initAudio() {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+            } catch(e) { console.log("Audio API blocked."); }
+        }
+
+        function playSound(type) {
+            try {
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                osc.connect(gainNode); gainNode.connect(audioCtx.destination);
+                const now = audioCtx.currentTime;
+                
+                if (type === 'play') { 
+                    osc.type = 'sine'; osc.frequency.setValueAtTime(800, now); osc.frequency.exponentialRampToValueAtTime(100, now + 0.1);
+                    gainNode.gain.setValueAtTime(0.5, now); gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    osc.start(now); osc.stop(now + 0.1);
+                } else if (type === 'fold') { 
+                    osc.type = 'triangle'; osc.frequency.setValueAtTime(150, now); osc.frequency.exponentialRampToValueAtTime(40, now + 0.2);
+                    gainNode.gain.setValueAtTime(0.4, now); gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                    osc.start(now); osc.stop(now + 0.2);
+                } else if (type === 'deal') {
+                    osc.type = 'sine'; osc.frequency.setValueAtTime(1000, now); osc.frequency.exponentialRampToValueAtTime(500, now + 0.05);
+                    gainNode.gain.setValueAtTime(0.1, now); gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                    osc.start(now); osc.stop(now + 0.05);
+                }
+            } catch(e) {}
+        }
+
+        const layoutMap = {
+            2: [ { top: '5%', left: '50%', transform: 'translateX(-50%)', dir: 'stack-row' } ],
+            3: [ { top: '30%', left: '3%', transform: 'translateY(-50%)', dir: 'stack-col' }, { top: '30%', right: '3%', transform: 'translateY(-50%)', dir: 'stack-col' } ],
+            4: [ { top: '40%', left: '3%', transform: 'translateY(-50%)', dir: 'stack-col' }, { top: '5%', left: '50%', transform: 'translateX(-50%)', dir: 'stack-row' }, { top: '40%', right: '3%', transform: 'translateY(-50%)', dir: 'stack-col' } ],
+            5: [ { top: '45%', left: '3%', transform: 'translateY(-50%)', dir: 'stack-col' }, { top: '5%', left: '25%', transform: 'translateX(-50%)', dir: 'stack-row' }, { top: '5%', right: '25%', transform: 'translateX(50%)', dir: 'stack-row' }, { top: '45%', right: '3%', transform: 'translateY(-50%)', dir: 'stack-col' } ],
+            6: [ { top: '55%', left: '3%', transform: 'translateY(-50%)', dir: 'stack-col' }, { top: '20%', left: '8%', transform: 'translateY(-50%)', dir: 'stack-col' }, { top: '5%', left: '50%', transform: 'translateX(-50%)', dir: 'stack-row' }, { top: '20%', right: '8%', transform: 'translateY(-50%)', dir: 'stack-col' }, { top: '55%', right: '3%', transform: 'translateY(-50%)', dir: 'stack-col' } ]
+        };
+
+        class Card {
+            constructor(suit, rank, value) { this.suit = suit; this.rank = rank; this.value = value; }
+            get color() { return (this.suit === '♥' || this.suit === '♦') ? 'red' : 'black'; }
+            toString() { return `${this.rank}${this.suit}`; }
+            getHTML() { return `<div class="corner-top">${this.rank}<br>${this.suit}</div><div class="center-suit">${this.suit}</div><div class="corner-bottom">${this.rank}<br>${this.suit}</div>`; }
+        }
+
+        function setPlayers(num, btn) {
+            initAudio(); totalPlayersCount = num;
+            document.querySelectorAll('.num-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        function selectDifficulty(level, btnElement) {
+            initAudio(); 
+            btnElement.classList.add('bouncing'); 
+            setTimeout(() => {
+                gameDifficulty = level;
+                document.getElementById('menu-screen').style.display = 'none';
+                document.getElementById('game-container').style.display = 'flex';
+                
+                gameCount = 1;
+                nextGameStarter = 0; 
+                setupNewPlayers(); 
+                runGameLoop();
+                
+                btnElement.classList.remove('bouncing'); 
+            }, 400); 
+        }
+
+        function returnToMenu() {
+            gameActive = false; currentGameSession++; 
+            document.getElementById('menu-screen').style.display = 'flex';
+            document.getElementById('game-container').style.display = 'none';
+            hideLog();
+        }
+
+        function initDeck() {
+            deck = [];
+            for (let s of SUITS) for (let i = 0; i < RANKS.length; i++) deck.push(new Card(s, RANKS[i], i + 2)); 
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+        }
+
+        function setupNewPlayers() {
+            let randNames = [...BOT_NAMES].sort(() => 0.5 - Math.random());
+            players = [{ id: 0, name: "Bạn", isBot: false, hand: [], hasTung: false, isOut: false, foldedR5: false, emo: '😐' }];
+            for(let i = 1; i < totalPlayersCount; i++) {
+                players.push({ id: i, name: randNames.pop(), isBot: true, hand: [], hasTung: false, isOut: false, foldedR5: false, emo: '😐' });
+            }
+            buildPlayersUI();
+        }
+
+        function buildPlayersUI() {
+            const botsContainer = document.getElementById('bots-container');
+            botsContainer.innerHTML = '';
+            const positions = layoutMap[totalPlayersCount];
+            for(let i = 1; i < totalPlayersCount; i++) {
+                const botArea = document.createElement('div');
+                botArea.className = 'player-area';
+                Object.assign(botArea.style, positions[i-1]);
+                botArea.innerHTML = `<div class="player-info" id="info-${i}">${players[i].name} <span class="emo" id="emo-${i}">😐</span></div><div id="cards-${i}" class="cards-container ${positions[i-1].dir}"></div>`;
+                botsContainer.appendChild(botArea);
+            }
+        }
+
+        function resetPlayersForNextGame() {
+            players.forEach(p => { p.hand = []; p.hasTung = false; p.isOut = false; p.foldedR5 = false; p.emo = '😐'; });
+            chungCard = null;
+        }
+
+        function updateEmotion(id, type) {
+            const emoMap = { thinking: '🤔', play: '😎', fold: '😓', wait: '😐', win: '🏆', dead: '💀', lose: '😭' };
+            if(!players[id]) return;
+            players[id].emo = emoMap[type];
+            const el = document.getElementById(`emo-${id}`);
+            if(el) {
+                el.innerText = players[id].emo;
+                if(type === 'thinking') el.classList.add('thinking-anim');
+                else el.classList.remove('thinking-anim');
+            }
+        }
+
+        function getStatusText(p) {
+            if (p.isOut) return " (BỊ LOẠI)";
+            if (p.hasTung && currentRound <= 4) return " (CÓ TÙNG)";
+            if (p.foldedR5 && currentRound >= 5) return " (MẤT SỔ)";
+            return "";
+        }
+
+        function renderBoard(isDealing = false) {
+            let roundText = `[VÁN ${gameCount}] VÒNG ${currentRound}`;
+            if (currentRound === 5) roundText = `[VÁN ${gameCount}] VÒNG 5 (CHƯNG BÀI)`;
+            if (currentRound === 6) roundText = `[VÁN ${gameCount}] VÒNG 6 (XỔ BÀI)`;
+            if (gameEnded) roundText = "KẾT THÚC";
+            if (isDealing) roundText = "ĐANG CHIA BÀI...";
+            
+            document.getElementById('round-info').innerText = (!gameEnded && !isDealing && currentRound < 6) ? `${roundText} - Lượt: ${players[currentTurn].name}` : roundText;
+            
+            const humanCards = document.getElementById('human-cards');
+            humanCards.innerHTML = '';
+            players[0].hand.forEach((card, index) => {
+                const cardDiv = document.createElement('div');
+                cardDiv.className = `card ${card.color} ${index === selectedCardIndex ? 'selected' : ''}`;
+                if(isDealing) cardDiv.classList.add('anim-deal');
+                cardDiv.innerHTML = card.getHTML();
+                cardDiv.onclick = () => {
+                    if (currentTurn === 0 && !players[0].isOut && !gameEnded && !isDealing && currentRound < 6) {
+                        selectedCardIndex = index; renderBoard(); checkButtons();
+                    }
+                };
+                humanCards.appendChild(cardDiv);
+            });
+            document.getElementById('info-0').innerHTML = `BẠN ${getStatusText(players[0])} <span class="emo" id="emo-0">${players[0].emo}</span>`;
+
+            for (let i = 1; i < totalPlayersCount; i++) {
+                const botCards = document.getElementById(`cards-${i}`);
+                if(!botCards) continue;
+                botCards.innerHTML = '';
+                players[i].hand.forEach((card) => {
+                    const cardDiv = document.createElement('div');
+                    if(isDealing) cardDiv.classList.add('anim-deal');
+                    if (gameEnded) { cardDiv.className = `card ${card.color}`; cardDiv.innerHTML = card.getHTML(); } 
+                    else { cardDiv.className = 'card hidden'; }
+                    botCards.appendChild(cardDiv);
+                });
+                document.getElementById(`info-${i}`).innerHTML = `${players[i].name} ${getStatusText(players[i])} <span class="emo" id="emo-${i}">${players[i].emo}</span>`;
+            }
+            
+            if(currentRound < 6) checkButtons();
+        }
+
+        function renderTableCard(card, playerName, isThiệp = false) {
+            const table = document.getElementById('table-cards');
+            const cardDiv = document.createElement('div');
+            if (isThiệp) { cardDiv.className = 'card hidden thiep'; } 
+            else { cardDiv.className = `card ${card.color}`; cardDiv.innerHTML = card.getHTML(); }
+            const label = document.createElement('div'); label.className = 'card-label'; label.innerText = playerName;
+            cardDiv.appendChild(label); table.appendChild(cardDiv);
+        }
+
+        function checkButtons() {
+            const btnPlay = document.getElementById('btn-play');
+            const btnFold = document.getElementById('btn-fold');
+            
+            if (currentRound === 6 || currentTurn !== 0 || selectedCardIndex === -1 || players[0].isOut || gameEnded) {
+                btnPlay.disabled = true; btnFold.disabled = true; return;
+            }
+            
+            const card = players[0].hand[selectedCardIndex];
+            if (cardsPlayedInRound === 0) { btnPlay.disabled = false; btnFold.disabled = true; } 
+            else { btnPlay.disabled = !(card.suit === winningCard.suit && card.value > winningCard.value); btnFold.disabled = false; }
+        }
+
+        function showEndGameControls() {
+            document.getElementById('btn-play').style.display = 'none';
+            document.getElementById('btn-fold').style.display = 'none';
+            document.getElementById('restart-group').style.display = 'flex';
+        }
+
+        function checkToiTrang(player) {
+            let hand = player.hand;
+            if(hand.length < 6) return null;
+            let ranks = hand.map(c => c.rank); let rankCounts = {};
+            for(let r of ranks) { rankCounts[r] = (rankCounts[r] || 0) + 1; if(rankCounts[r] === 4) return "Tứ Quý"; }
+            
+            let suits = hand.map(c => c.suit); let suitCounts = {};
+            for(let s of suits) { 
+                suitCounts[s] = (suitCounts[s] || 0) + 1; 
+                if(suitCounts[s] === 6) return "6 Lá Đồng Chất";
+                if(suitCounts[s] === 5) return "5 Lá Đồng Chất";
+            }
+            
+            if(hand.every(c => c.value < 6)) return "6 Lá Tồn Nhỏ (Tất cả < 6)";
+            return null;
+        }
+
+        function checkInstantRules(sessionKey) {
+            if (!gameActive || sessionKey !== currentGameSession) return;
+            let winners = [];
+            for(let p of players) {
+                let type = checkToiTrang(p);
+                if(type) winners.push({player: p, type: type});
+            }
+
+            if(winners.length > 0) {
+                gameEnded = true; 
+                winners.forEach(w => { updateEmotion(w.player.id, 'win'); nextGameStarter = w.player.id; });
+                renderBoard(); showLog();
+                let msg = "<span class='highlight' style='font-size: 18px;'>🌟 CÓ NGƯỜI TỚI TRẮNG! 🌟</span><br><br>";
+                winners.forEach(w => { msg += `<span class='success'>${w.player.name}</span> thắng lập tức với: <b>${w.type}</b><br>`; });
+                logMsg(msg); showEndGameControls(); return;
+            }
+
+            let deathByNoFace = false;
+            for (let p of players) {
+                if(p.isOut) continue;
+                if (!p.hand.some(c => ['J', 'Q', 'K'].includes(c.rank))) {
+                    p.isOut = true; updateEmotion(p.id, 'dead'); deathByNoFace = true;
+                }
+            }
+            
+            if (deathByNoFace) {
+                renderBoard();
+                let active = countActivePlayers();
+                
+                if (players[0].isOut && active > 0) {
+                    showLog();
+                    logMsg(`<span class="danger">💀 BẠN BỊ LOẠI SỚM</span> vì không có lá Tây (J, Q, K)!`);
+                    logMsg(`<span style="color:#f39c12; font-size:13px;"><br><i>Hệ thống sẽ tự động khởi tạo VÁN MỚI sau 2s...</i></span>`);
+                    setTimeout(() => { if (sessionKey === currentGameSession) startNextGame(); }, 2500);
+                    return;
+                }
+
+                if (active === 0) {
+                    gameEnded = true; showLog();
+                    logMsg('<span class="danger" style="font-size:16px;">Tất cả đều không có J,Q,K. HÒA CẢ LÀNG!</span>');
+                    showEndGameControls(); return;
+                } else if (active === 1) {
+                    let lastId = players.find(p => !p.isOut).id;
+                    declareFinalWinner(lastId); return;
+                }
+                
+                showLog();
+                logMsg(`<span style="font-size:14px; color:#bdc3c7;">Đã loại các đối thủ không có lá Tây (J, Q, K). Bắt đầu vòng 1...</span>`);
+                setTimeout(() => { if (sessionKey === currentGameSession && gameActive) { hideLog(); startRound(sessionKey); } }, 2000);
+            } else {
+                startRound(sessionKey);
+            }
+        }
+
+        function startNextGame() {
+            gameCount++;
+            resetPlayersForNextGame();
+            runGameLoop();
+        }
+
+        // --- HÀM CHIA BÀI THEO VÒNG TRÒN ---
+        async function executeDealingAnimation(mySession) {
+            const animDeck = document.getElementById('anim-deck');
+            animDeck.style.display = 'block'; 
+            animDeck.className = 'shuffling';
+            await sleep(800); if(mySession !== currentGameSession) return false;
+            
+            animDeck.className = 'cutting';
+            await sleep(600); if(mySession !== currentGameSession) return false;
+            
+            animDeck.className = ''; 
+
+            for (let i = 0; i < 6; i++) { for (let p of players) p.hand.push(deck.pop()); }
+            
+            for (let p of players) {
+                let hasFace = p.hand.some(c => ['J', 'Q', 'K'].includes(c.rank));
+                if (!hasFace && Math.random() < 0.85) { 
+                    let faceCardIdx = deck.findIndex(c => ['J', 'Q', 'K'].includes(c.rank));
+                    if (faceCardIdx !== -1) {
+                        let smallCardIdx = Math.floor(Math.random() * 6);
+                        let temp = p.hand[smallCardIdx];
+                        p.hand[smallCardIdx] = deck.splice(faceCardIdx, 1)[0]; 
+                        deck.push(temp); 
+                    }
+                }
+            }
+
+            players[0].hand.sort((a, b) => a.value - b.value);
+            renderBoard(true); 
+            
+            const deckRect = animDeck.getBoundingClientRect();
+            const dealSpeed = 0.08; 
+            let maxDelay = 0;
+
+            for (let p = 0; p < totalPlayersCount; p++) {
+                const container = p === 0 ? document.getElementById('human-cards') : document.getElementById(`cards-${p}`);
+                if(!container) continue;
+                const cards = container.querySelectorAll('.card.anim-deal');
+                
+                let actualP = (p - nextGameStarter + totalPlayersCount) % totalPlayersCount;
+                
+                cards.forEach((card, c) => {
+                    const rect = card.getBoundingClientRect();
+                    const dx = deckRect.left + deckRect.width/2 - (rect.left + rect.width/2);
+                    const dy = deckRect.top + deckRect.height/2 - (rect.top + rect.height/2);
+                    card.style.setProperty('--dx', `${dx}px`);
+                    card.style.setProperty('--dy', `${dy}px`);
+                    
+                    let delay = (c * totalPlayersCount + actualP) * dealSpeed;
+                    if (delay > maxDelay) maxDelay = delay;
+
+                    card.style.animation = `flyFromCenter 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) ${delay}s both`;
+                    setTimeout(() => { if (mySession === currentGameSession && gameActive) playSound('deal'); }, delay * 1000);
+                });
+            }
+            
+            await sleep((maxDelay + 0.35) * 1000 + 200); 
+            if(mySession !== currentGameSession) return false;
+            
+            animDeck.style.display = 'none'; 
+            document.querySelectorAll('.card.anim-deal').forEach(c => c.classList.remove('anim-deal'));
+            return true;
+        }
+
+        async function startGame(isRestart = false) {
+            gameCount = 1;
+            nextGameStarter = 0; 
+            resetPlayersForNextGame();
+            runGameLoop();
+        }
+
+        async function runGameLoop() {
+            gameActive = true; currentGameSession++; 
+            let mySession = currentGameSession; 
+
+            document.getElementById('btn-play').style.display = 'block';
+            document.getElementById('btn-fold').style.display = 'block';
+            document.getElementById('restart-group').style.display = 'none';
+            hideLog();
+            
+            gameEnded = false; currentRound = 1; 
+            roundStarter = nextGameStarter; 
+            currentTurn = roundStarter; 
+            
+            initDeck(); 
+            document.getElementById('table-cards').innerHTML = '';
+            
+            const successDeal = await executeDealingAnimation(mySession);
+            if(!successDeal) return;
+
+            checkInstantRules(mySession);
+        }
+
+        function startRound(sessionKey) {
+            if (sessionKey !== currentGameSession || currentRound > 6) return;
+            document.getElementById('table-cards').innerHTML = '';
+            winningCard = null; winningPlayer = null; cardsPlayedInRound = 0; selectedCardIndex = -1;
+            
+            while (players[roundStarter].isOut) roundStarter = (roundStarter + 1) % totalPlayersCount;
+            currentTurn = roundStarter;
+            
+            if (currentRound === 6) {
+                renderBoard();
+                runShowdown(sessionKey); 
+            } else {
+                renderBoard(); 
+                processTurn(sessionKey);
+            }
+        }
+
+        // --- VÒNG 6: SỔ BÀI TỰ ĐỘNG CHUẨN LUẬT ---
+        async function runShowdown(sessionKey) {
+            if (sessionKey !== currentGameSession || !gameActive) return;
+            
+            let leader = players[roundStarter];
+            let currentWinner = leader.id;
+            let targetCardToBeat = chungCard; 
+            
+            showLog();
+            logMsg(`<span class='highlight' style='font-size:16px'>VÒNG 6: XỔ BÀI (ĐOÁN LÁ CUỐI)</span><hr style="border-color:rgba(255,255,255,0.2);">`);
+
+            // 1. Hiển thị lại lá Chưng để làm mục tiêu
+            playSound('play');
+            renderTableCard(targetCardToBeat, leader.name + " (Lá Chưng)", false);
+            renderBoard();
+            await sleep(1500);
+
+            // 2. Các đối thủ còn sống lật bài cuối
+            let hasChallenger = false;
+            for (let i = 1; i < totalPlayersCount; i++) {
+                if (sessionKey !== currentGameSession || !gameActive) return;
+                
+                let pId = (roundStarter + i) % totalPlayersCount;
+                let p = players[pId];
+                
+                if (!p.isOut && !p.foldedR5 && p.hand.length > 0) {
+                    hasChallenger = true;
+                    let pCard = p.hand.shift(); // Đối thủ tung bài ra đâm khiên
+                    playSound('play');
+                    
+                    if (pCard.suit === targetCardToBeat.suit && pCard.value > targetCardToBeat.value) {
+                        if (currentWinner !== leader.id) updateEmotion(currentWinner, 'lose');
+                        currentWinner = p.id;
+                        targetCardToBeat = pCard; // Nâng mức xà lên
+                        updateEmotion(p.id, 'win');
+                        logMsg(`<span style="color:#bdc3c7">${p.name} lật <b>${pCard.toString()}</b>:</span> <span class="success">Cướp quyền thành công!</span>`);
+                    } else {
+                        updateEmotion(p.id, 'lose');
+                        logMsg(`<span style="color:#bdc3c7">${p.name} lật <b>${pCard.toString()}</b>:</span> <span class="danger">Thất bại!</span>`);
+                    }
+                    renderTableCard(pCard, p.name, false);
+                    renderBoard();
+                    await sleep(1500);
+                }
+            }
+
+            // 3. Leader lật bài bảo vệ nếu có người cướp quyền
+            if (hasChallenger && currentWinner !== leader.id) {
+                if (leader.hand.length > 0) {
+                    let leaderCard = leader.hand.shift();
+                    playSound('play');
+                    renderTableCard(leaderCard, leader.name + " (Bảo Vệ)", false);
+                    renderBoard();
+
+                    if (leaderCard.suit === targetCardToBeat.suit && leaderCard.value > targetCardToBeat.value) {
+                        updateEmotion(currentWinner, 'lose');
+                        currentWinner = leader.id;
+                        updateEmotion(leader.id, 'win');
+                        logMsg(`<br><span style="color:#bdc3c7"><b>${leader.name}</b> lật lá bảo vệ <b>${leaderCard.toString()}</b>:</span> <span class="success">Bảo vệ THÀNH CÔNG!</span>`);
+                    } else {
+                        updateEmotion(leader.id, 'lose');
+                        logMsg(`<br><span style="color:#bdc3c7"><b>${leader.name}</b> lật lá bảo vệ <b>${leaderCard.toString()}</b>:</span> <span class="danger">Bảo vệ THẤT BẠI!</span>`);
+                    }
+                    await sleep(1500);
+                }
+            } else if (!hasChallenger) {
+                // Không ai cướp được, Leader tự động ăn toàn bộ hũ
+                if (leader.hand.length > 0) leader.hand.shift(); // Xóa lá bài cuối một cách vô hình vì không cần lật
+                updateEmotion(leader.id, 'win');
+                logMsg(`<br><span class="success">Không ai ăn được lá Chưng, <b>${leader.name}</b> ăn toàn bộ hũ!</span>`);
+                await sleep(1500);
+            }
+            
+            if (sessionKey === currentGameSession) {
+                declareFinalWinner(currentWinner);
+            }
+        }
+
+        async function processTurn(sessionKey) {
+            if (!gameActive || sessionKey !== currentGameSession) return;
+            if (cardsPlayedInRound >= countActivePlayers()) { endRound(sessionKey); return; }
+
+            let player = players[currentTurn];
+            if (player.isOut) { nextTurn(sessionKey); return; }
+
+            players.forEach(p => { if(!p.isOut && p.id !== currentTurn) updateEmotion(p.id, 'wait'); });
+            updateEmotion(currentTurn, 'thinking');
+            renderBoard(); 
+
+            if (player.isBot) {
+                await sleep(1000 + Math.random() * 800); 
+                if (sessionKey === currentGameSession && gameActive) botMakeMove(player, sessionKey); 
+            } else {
+                checkButtons();
+            }
+        }
+
+        function playSelectedCard() { playAction(0, players[0].hand.splice(selectedCardIndex, 1)[0], false, currentGameSession); }
+        function foldSelectedCard() { playAction(0, players[0].hand.splice(selectedCardIndex, 1)[0], true, currentGameSession); }
+
+        function playAction(playerId, card, isFold, sessionKey) {
+            if (sessionKey !== currentGameSession) return;
+            playSound(isFold ? 'fold' : 'play');
+            
+            const player = players[playerId];
+            if (isFold) {
+                if (currentRound === 5) player.foldedR5 = true; 
+                updateEmotion(playerId, 'fold');
+                renderTableCard(card, player.name, true);
+            } else {
+                updateEmotion(playerId, 'play');
+                renderTableCard(card, player.name, false);
+                winningCard = card; winningPlayer = playerId;
+            }
+            selectedCardIndex = -1; cardsPlayedInRound++; 
+            setTimeout(() => { if (sessionKey === currentGameSession && gameActive) nextTurn(sessionKey); }, 700);
+        }
+
+        function nextTurn(sessionKey) {
+            if (sessionKey !== currentGameSession) return;
+            currentTurn = (currentTurn + 1) % totalPlayersCount;
+            while(players[currentTurn].isOut && cardsPlayedInRound < countActivePlayers()) currentTurn = (currentTurn + 1) % totalPlayersCount;
+            renderBoard(); processTurn(sessionKey);
+        }
+
+        function endRound(sessionKey) {
+            if (sessionKey !== currentGameSession) return;
+            updateEmotion(winningPlayer, 'win');
+            
+            if (currentRound <= 4) {
+                players[winningPlayer].hasTung = true; roundStarter = winningPlayer; currentRound++;
+                setTimeout(() => { if (sessionKey === currentGameSession && gameActive) currentRound === 5 ? checkChetTung(sessionKey) : startRound(sessionKey); }, 1200);
+            } else if (currentRound === 5) {
+                chungCard = winningCard; // Lưu lại lá Chưng để mang vào vòng 6 Xổ
+                roundStarter = winningPlayer; currentRound = 6;
+                setTimeout(() => { if (sessionKey === currentGameSession && gameActive) startRound(sessionKey); }, 1200);
+            }
+        }
+
+        function checkChetTung(sessionKey) {
+            if (sessionKey !== currentGameSession) return;
+            let survivors = 0; let lastSurvivor = null;
+            players.forEach(p => {
+                if (!p.hasTung && !p.isOut) { p.isOut = true; updateEmotion(p.id, 'dead'); } 
+                else if (p.hasTung) { survivors++; lastSurvivor = p.id; }
+            });
+            renderBoard();
+            
+            if (survivors <= 1) declareFinalWinner(survivors === 1 ? lastSurvivor : 0, true);
+            else { setTimeout(() => { if (sessionKey === currentGameSession && gameActive) startRound(sessionKey); }, 1500); }
+        }
+
+        function declareFinalWinner(winnerId, isThangTung = false) {
+            gameEnded = true; 
+            nextGameStarter = winnerId; 
+
+            players.forEach(p => { if(!p.isOut && p.id !== winnerId) updateEmotion(p.id, 'lose'); });
+            updateEmotion(winnerId, 'win');
+            
+            renderBoard(); showLog();
+            let msg = "<hr style='border-color:rgba(255,255,255,0.2);'>";
+            if(isThangTung) msg += "<span class='highlight' style='font-size:14px'>Tất cả gục tùng! Ván đấu kết thúc sớm.</span><br><br>";
+            
+            if (winnerId === 0) msg += `<span class="success" style="font-size:18px;">🎉 CHÚC MỪNG BẠN ĐÃ THẮNG! 🎉</span>`;
+            else msg += `<span class="danger" style="font-size:18px;">😞 THUA RỒI! ${players[winnerId].name.toUpperCase()} ĐÃ THẮNG! 😞</span>`;
+            
+            logMsg(msg);
+            showEndGameControls();
+        }
+
+        function botMakeMove(bot, sessionKey) {
+            if (sessionKey !== currentGameSession) return;
+            let hand = bot.hand; let cardToPlay = null; let isFold = false;
+            
+            if (cardsPlayedInRound === 0) {
+                if (gameDifficulty === 'easy') cardToPlay = hand.splice(Math.floor(Math.random() * hand.length), 1)[0];
+                else { hand.sort((a, b) => (gameDifficulty === 'hard' && bot.hasTung && currentRound < 4) ? (a.value - b.value) : (b.value - a.value)); cardToPlay = hand.shift(); }
+            } else {
+                let validCards = hand.filter(c => c.suit === winningCard.suit && c.value > winningCard.value);
+                if (validCards.length > 0) {
+                    if (gameDifficulty === 'easy') cardToPlay = validCards[Math.floor(Math.random() * validCards.length)];
+                    else { validCards.sort((a, b) => a.value - b.value); cardToPlay = validCards[0]; }
+                    bot.hand = hand.filter(c => c !== cardToPlay);
+                } else {
+                    isFold = true; 
+                    if (gameDifficulty === 'easy') cardToPlay = hand.splice(Math.floor(Math.random() * hand.length), 1)[0];
+                    else { hand.sort((a, b) => a.value - b.value); cardToPlay = hand.shift(); }
+                }
+            }
+            
+            playAction(bot.id, cardToPlay, isFold, sessionKey);
+        }
+
+        function countActivePlayers() { return players.filter(p => !p.isOut).length; }
+
+    </script>
+</body>
+</html>
